@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AspenVoice — Surgical Pre-Op Assistant</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f0f2f5;
+            color: #1a1a2e;
+            min-height: 100vh;
+        }
+
+        header {
+            background: linear-gradient(135deg, #0f4c75, #1b262c);
+            color: white;
+            padding: 1.25rem 2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        header h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+        }
+
+        header span {
+            font-size: 0.85rem;
+            opacity: 0.7;
+            margin-left: 0.5rem;
+        }
+
+        .container {
+            max-width: 960px;
+            margin: 2rem auto;
+            padding: 0 1.5rem;
+        }
+
+        /* ---- Input Section ---- */
+        .input-section {
+            background: white;
+            border-radius: 12px;
+            padding: 2rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            margin-bottom: 2rem;
+        }
+
+        .input-section h2 {
+            font-size: 1.1rem;
+            margin-bottom: 1.25rem;
+            color: #333;
+        }
+
+        .input-tabs {
+            display: flex;
+            gap: 0;
+            margin-bottom: 1.5rem;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .input-tabs button {
+            padding: 0.6rem 1.25rem;
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: #777;
+            border-bottom: 2px solid transparent;
+            margin-bottom: -2px;
+            transition: all 0.2s;
+        }
+
+        .input-tabs button.active {
+            color: #0f4c75;
+            border-bottom-color: #0f4c75;
+        }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        /* Audio tab */
+        .audio-controls {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .record-btn {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            border: 3px solid #c0392b;
+            background: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .record-btn .dot {
+            width: 22px;
+            height: 22px;
+            background: #c0392b;
+            border-radius: 50%;
+            transition: all 0.2s;
+        }
+
+        .record-btn.recording .dot {
+            border-radius: 4px;
+            width: 18px;
+            height: 18px;
+        }
+
+        .record-btn:hover {
+            box-shadow: 0 0 0 4px rgba(195,57,43,0.15);
+        }
+
+        .audio-status {
+            font-size: 0.85rem;
+            color: #888;
+        }
+
+        .audio-status.recording {
+            color: #c0392b;
+            font-weight: 500;
+        }
+
+        /* Text tab */
+        textarea {
+            width: 100%;
+            min-height: 160px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 1rem;
+            font-size: 0.95rem;
+            font-family: inherit;
+            resize: vertical;
+            line-height: 1.6;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #0f4c75;
+            box-shadow: 0 0 0 3px rgba(15,76,117,0.1);
+        }
+
+        .submit-btn {
+            margin-top: 1.25rem;
+            padding: 0.75rem 2rem;
+            background: #0f4c75;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .submit-btn:hover { background: #1b262c; }
+        .submit-btn:disabled {
+            background: #aaa;
+            cursor: not-allowed;
+        }
+
+        /* ---- Loading ---- */
+        .loading {
+            text-align: center;
+            padding: 3rem 1rem;
+            display: none;
+        }
+
+        .loading.active { display: block; }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #e0e0e0;
+            border-top-color: #0f4c75;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ---- Report Section ---- */
+        .report-section {
+            display: none;
+        }
+
+        .report-section.active { display: block; }
+
+        .report-card {
+            background: white;
+            border-radius: 12px;
+            padding: 1.75rem 2rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            margin-bottom: 1.25rem;
+        }
+
+        .report-card h3 {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .report-card h3 .icon {
+            font-size: 1.2rem;
+        }
+
+        /* Highlights */
+        .highlights-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .highlights-list li {
+            background: #eaf6ff;
+            border-left: 4px solid #0f4c75;
+            padding: 0.7rem 1rem;
+            border-radius: 0 6px 6px 0;
+            font-size: 0.92rem;
+            line-height: 1.5;
+        }
+
+        /* Guidance */
+        .guidance-list {
+            list-style: none;
+            margin-bottom: 1rem;
+        }
+
+        /* Risk flags */
+        .risk-flags { display: flex; flex-direction: column; gap: 0.5rem; }
+
+        .risk-flag {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+            padding: 0.65rem 1rem;
+            border-radius: 8px;
+            font-size: 0.9rem;
+        }
+
+        .risk-flag.high {
+            background: #fdecea;
+            border: 1px solid #f5c6cb;
+        }
+
+        .risk-flag.medium {
+            background: #fff8e1;
+            border: 1px solid #ffe082;
+        }
+
+        .risk-flag.low {
+            background: #e8f5e9;
+            border: 1px solid #a5d6a7;
+        }
+
+        .severity-badge {
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            flex-shrink: 0;
+        }
+
+        .severity-badge.high { background: #c0392b; color: white; }
+        .severity-badge.medium { background: #f39c12; color: white; }
+        .severity-badge.low { background: #27ae60; color: white; }
+
+        .no-risks {
+            color: #27ae60;
+            font-size: 0.9rem;
+            font-style: italic;
+        }
+
+        /* Summary dropdown */
+        .summary-toggle {
+            width: 100%;
+            background: none;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 0.85rem 1rem;
+            text-align: left;
+            cursor: pointer;
+            font-size: 0.92rem;
+            font-family: inherit;
+            color: #333;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background 0.15s;
+        }
+
+        .summary-toggle:hover { background: #f9f9f9; }
+
+        .summary-toggle .arrow {
+            transition: transform 0.2s;
+            font-size: 0.8rem;
+        }
+
+        .summary-toggle.open .arrow { transform: rotate(180deg); }
+
+        .summary-content {
+            display: none;
+            padding: 1rem;
+            margin-top: 0.5rem;
+            background: #fafafa;
+            border-radius: 8px;
+            font-size: 0.92rem;
+            line-height: 1.7;
+            color: #444;
+        }
+
+        .summary-content.open { display: block; }
+
+        /* Transcript card */
+        .transcript-text {
+            background: #fafafa;
+            border-radius: 8px;
+            padding: 1rem;
+            font-size: 0.88rem;
+            line-height: 1.7;
+            color: #555;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        /* Reset button */
+        .reset-btn {
+            margin-top: 0.5rem;
+            padding: 0.6rem 1.5rem;
+            background: transparent;
+            color: #777;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .reset-btn:hover {
+            background: #f5f5f5;
+            color: #333;
+        }
+
+        .sub-label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #888;
+            margin-bottom: 0.5rem;
+        }
+
+        /* Citations */
+        .citations {
+            margin-top: 0.4rem;
+            padding-left: 0;
+        }
+
+        .citation {
+            font-size: 0.78rem;
+            color: #666;
+            line-height: 1.5;
+            padding: 0.3rem 0;
+            border-top: 1px solid rgba(0,0,0,0.04);
+        }
+
+        .citation .cite-title {
+            font-weight: 600;
+            color: #0f4c75;
+        }
+
+        .citation .cite-meta {
+            color: #888;
+        }
+
+        .guidance-item {
+            padding: 0.6rem 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .guidance-item:last-child { border-bottom: none; }
+
+        .guidance-item .guidance-text::before {
+            content: '→ ';
+            color: #0f4c75;
+            font-weight: bold;
+        }
+
+        .guidance-item .guidance-text {
+            font-size: 0.92rem;
+            line-height: 1.5;
+        }
+
+        .risk-flag-content {
+            flex: 1;
+        }
+
+        .risk-flag-text {
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>AspenVoice</h1>
+        <span>Surgical Pre-Op Assistant</span>
+    </header>
+
+    <div class="container">
+        <!-- Input -->
+        <div class="input-section" id="inputSection">
+            <h2>Record or enter the pre-op conversation</h2>
+
+            <div class="input-tabs">
+                <button class="active" onclick="switchTab('audio')">Audio Recording</button>
+                <button onclick="switchTab('text')">Text Input</button>
+            </div>
+
+            <!-- Audio Tab -->
+            <div class="tab-content active" id="tab-audio">
+                <div class="audio-controls">
+                    <button class="record-btn" id="recordBtn" onclick="toggleRecording()">
+                        <div class="dot"></div>
+                    </button>
+                    <span class="audio-status" id="audioStatus">Click to start recording</span>
+                </div>
+            </div>
+
+            <!-- Text Tab -->
+            <div class="tab-content" id="tab-text">
+                <textarea id="textInput" placeholder="Paste or type the conversation transcript here..."></textarea>
+            </div>
+
+            <button class="submit-btn" id="submitBtn" onclick="submit()">Generate Pre-Op Report</button>
+        </div>
+
+        <!-- Loading -->
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Analyzing conversation and generating report...</p>
+        </div>
+
+        <!-- Report -->
+        <div class="report-section" id="reportSection">
+            <!-- Key Highlights -->
+            <div class="report-card">
+                <h3><span class="icon">&#9672;</span> Key Information — At a Glance</h3>
+                <ul class="highlights-list" id="highlightsList"></ul>
+            </div>
+
+            <!-- Surgical Guidance & Risks -->
+            <div class="report-card">
+                <h3><span class="icon">&#9888;</span> Surgical Guidance &amp; Risk Flags</h3>
+                <p class="sub-label">Recommendations</p>
+                <div class="guidance-list" id="guidanceList"></div>
+                <p class="sub-label" style="margin-top:1rem;">Flagged Risks</p>
+                <div class="risk-flags" id="riskFlags"></div>
+            </div>
+
+            <!-- Conversation Summary (dropdown) -->
+            <div class="report-card">
+                <h3><span class="icon">&#9776;</span> Conversation Summary</h3>
+                <button class="summary-toggle" id="summaryToggle" onclick="toggleSummary()">
+                    <span>View full summary</span>
+                    <span class="arrow">&#9660;</span>
+                </button>
+                <div class="summary-content" id="summaryContent"></div>
+            </div>
+
+            <!-- Transcript -->
+            <div class="report-card">
+                <h3><span class="icon">&#128196;</span> Transcript</h3>
+                <div class="transcript-text" id="transcriptText"></div>
+            </div>
+
+            <button class="reset-btn" onclick="resetAll()">New Conversation</button>
+        </div>
+    </div>
+
+    <script>
+        let mediaRecorder = null;
+        let audioChunks = [];
+        let audioBlob = null;
+        let isRecording = false;
+
+        // Tab switching
+        function switchTab(tab) {
+            document.querySelectorAll('.input-tabs button').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.getElementById('tab-' + tab).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        // Recording
+        async function toggleRecording() {
+            const btn = document.getElementById('recordBtn');
+            const status = document.getElementById('audioStatus');
+
+            if (!isRecording) {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    mediaRecorder = new MediaRecorder(stream);
+                    audioChunks = [];
+
+                    mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+                    mediaRecorder.onstop = () => {
+                        audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                        status.textContent = 'Recording saved. Ready to submit.';
+                        status.classList.remove('recording');
+                    };
+
+                    mediaRecorder.start();
+                    isRecording = true;
+                    btn.classList.add('recording');
+                    status.textContent = 'Recording... click to stop';
+                    status.classList.add('recording');
+                } catch (err) {
+                    status.textContent = 'Microphone access denied. Try the text input instead.';
+                }
+            } else {
+                mediaRecorder.stop();
+                mediaRecorder.stream.getTracks().forEach(t => t.stop());
+                isRecording = false;
+                btn.classList.remove('recording');
+            }
+        }
+
+        // Submit
+        async function submit() {
+            const activeTab = document.querySelector('.tab-content.active').id;
+            const submitBtn = document.getElementById('submitBtn');
+
+            submitBtn.disabled = true;
+            document.getElementById('inputSection').style.display = 'none';
+            document.getElementById('loading').classList.add('active');
+
+            try {
+                let response;
+
+                if (activeTab === 'tab-audio') {
+                    if (!audioBlob) {
+                        alert('Please record audio first.');
+                        resetUI();
+                        return;
+                    }
+                    const formData = new FormData();
+                    formData.append('audio', audioBlob, 'recording.webm');
+                    response = await fetch('/process_audio', { method: 'POST', body: formData });
+                } else {
+                    const text = document.getElementById('textInput').value.trim();
+                    if (!text) {
+                        alert('Please enter conversation text.');
+                        resetUI();
+                        return;
+                    }
+                    response = await fetch('/process_text', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ text })
+                    });
+                }
+
+                const data = await response.json();
+                if (data.error) throw new Error(data.error);
+                renderReport(data);
+            } catch (err) {
+                alert('Error: ' + err.message);
+                resetUI();
+            }
+        }
+
+        function renderCitations(sources) {
+            if (!sources || sources.length === 0) return '';
+            return `<div class="citations">` +
+                sources.map(s =>
+                    `<div class="citation">
+                        <span class="cite-title">${s.title}</span>
+                        <span class="cite-meta"> — ${s.authors}. <em>${s.publication}</em>, ${s.year}.</span>
+                    </div>`
+                ).join('') + `</div>`;
+        }
+
+        function renderReport(data) {
+            const report = data.report;
+
+            // Highlights
+            const hl = document.getElementById('highlightsList');
+            hl.innerHTML = report.key_highlights.map(h => `<li>${h}</li>`).join('');
+
+            // Guidance
+            const gl = document.getElementById('guidanceList');
+            gl.innerHTML = report.surgical_guidance.recommendations.map(r =>
+                `<div class="guidance-item">
+                    <div class="guidance-text">${r.text}</div>
+                    ${renderCitations(r.sources)}
+                </div>`
+            ).join('');
+
+            // Risk flags
+            const rf = document.getElementById('riskFlags');
+            if (report.surgical_guidance.risk_flags.length === 0) {
+                rf.innerHTML = '<p class="no-risks">No unusual risk flags identified.</p>';
+            } else {
+                rf.innerHTML = report.surgical_guidance.risk_flags.map(f =>
+                    `<div class="risk-flag ${f.severity}">
+                        <span class="severity-badge ${f.severity}">${f.severity}</span>
+                        <div class="risk-flag-content">
+                            <div class="risk-flag-text">${f.risk}</div>
+                            ${renderCitations(f.sources)}
+                        </div>
+                    </div>`
+                ).join('');
+            }
+
+            // Summary
+            document.getElementById('summaryContent').textContent = report.conversation_summary;
+
+            // Transcript
+            document.getElementById('transcriptText').textContent = data.transcript;
+
+            document.getElementById('loading').classList.remove('active');
+            document.getElementById('reportSection').classList.add('active');
+        }
+
+        function toggleSummary() {
+            document.getElementById('summaryToggle').classList.toggle('open');
+            document.getElementById('summaryContent').classList.toggle('open');
+        }
+
+        function resetUI() {
+            document.getElementById('inputSection').style.display = '';
+            document.getElementById('loading').classList.remove('active');
+            document.getElementById('submitBtn').disabled = false;
+        }
+
+        function resetAll() {
+            document.getElementById('reportSection').classList.remove('active');
+            document.getElementById('textInput').value = '';
+            audioBlob = null;
+            audioChunks = [];
+            document.getElementById('audioStatus').textContent = 'Click to start recording';
+            resetUI();
+        }
+    </script>
+</body>
+</html>
